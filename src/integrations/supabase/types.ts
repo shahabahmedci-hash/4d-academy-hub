@@ -1169,6 +1169,7 @@ export type Database = {
           status: string
         }[]
       }
+      delete_class_safely: { Args: { _class_id: string }; Returns: undefined }
       extend_class_sessions: {
         Args: Record<PropertyKey, never>
         Returns: undefined
