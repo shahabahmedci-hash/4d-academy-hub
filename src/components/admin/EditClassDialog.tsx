@@ -32,6 +32,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { CalendarX, Trash2 } from "lucide-react";
 import { z } from "zod";
+import { deleteClassSafely } from "@/lib/classDeletion";
 import { ScheduleImpactDialog, ImpactRow, previewScheduleChange, needsConfirmation } from "./ScheduleImpact";
 
 interface Teacher {
@@ -287,12 +288,7 @@ export const EditClassDialog = ({ classData, open, onOpenChange, onClassUpdated 
   const handleDelete = async () => {
     setDeleting(true);
     try {
-      const { error } = await supabase
-        .from("classes")
-        .delete()
-        .eq("id", classData.id);
-
-      if (error) throw error;
+      await deleteClassSafely(classData.id);
 
       toast({
         title: "Success",
@@ -305,7 +301,7 @@ export const EditClassDialog = ({ classData, open, onOpenChange, onClassUpdated 
       toast({
         variant: "destructive",
         title: "Error",
-        description: "Failed to delete class. It may have associated attendance or enrollment records.",
+        description: (error as { message?: string })?.message || "Could not delete this class. Keep classes with past sessions, attendance, or assignments and cancel future classes instead.",
       });
     } finally {
       setDeleting(false);
@@ -318,7 +314,7 @@ export const EditClassDialog = ({ classData, open, onOpenChange, onClassUpdated 
         <DialogHeader>
           <DialogTitle>Edit Class</DialogTitle>
           <DialogDescription>
-            Update class details or delete this class.
+            Update class details. Classes with past sessions, attendance, or assignments must be kept; cancel future classes instead.
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleUpdate} className="space-y-4">
@@ -490,7 +486,7 @@ export const EditClassDialog = ({ classData, open, onOpenChange, onClassUpdated 
                 <AlertDialogHeader>
                   <AlertDialogTitle>Delete Class</AlertDialogTitle>
                   <AlertDialogDescription>
-                    Are you sure you want to delete this class? This action cannot be undone.
+                      A class can be deleted only when it has no past sessions, attendance, or assignments. Future sessions and this class’s enrollment and teacher links will be removed.
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
