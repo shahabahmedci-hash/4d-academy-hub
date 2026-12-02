@@ -301,7 +301,7 @@ export const EditClassDialog = ({ classData, open, onOpenChange, onClassUpdated 
       toast({
         variant: "destructive",
         title: "Error",
-        description: (error as { message?: string })?.message || "Could not delete this class. Keep classes with past sessions, attendance, or assignments and cancel future classes instead.",
+        description: (error as { message?: string })?.message || "Could not delete this class. Keep classes with attendance, past sessions, schedule history, or assignments and cancel future classes instead.",
       });
     } finally {
       setDeleting(false);
@@ -314,7 +314,7 @@ export const EditClassDialog = ({ classData, open, onOpenChange, onClassUpdated 
         <DialogHeader>
           <DialogTitle>Edit Class</DialogTitle>
           <DialogDescription>
-            Update class details. Classes with past sessions, attendance, or assignments must be kept; cancel future classes instead.
+            Update class details. Classes with attendance, past sessions, timetable history, exceptions, or assignments must be kept; cancel future classes instead.
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleUpdate} className="space-y-4">
@@ -437,7 +437,7 @@ export const EditClassDialog = ({ classData, open, onOpenChange, onClassUpdated 
           <div className="space-y-2 rounded-md border border-dashed p-3">
             <p className="text-sm font-medium">Stop this class</p>
             <p className="text-xs text-muted-foreground">
-              Cancel all classes from a date onwards — nothing new is scheduled after that date. Past classes and all attendance are kept. Use Delete only to remove the class entirely.
+              Cancel all classes from a date onwards — nothing new is scheduled after that date. Past classes and attendance are kept. Delete is available only when there is no history, attendance, or assignment to preserve.
             </p>
             <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
               <div className="flex-1 space-y-1">
@@ -486,7 +486,7 @@ export const EditClassDialog = ({ classData, open, onOpenChange, onClassUpdated 
                 <AlertDialogHeader>
                   <AlertDialogTitle>Delete Class</AlertDialogTitle>
                   <AlertDialogDescription>
-                      A class can be deleted only when it has no past sessions, attendance, or assignments. Future sessions and this class’s enrollment and teacher links will be removed.
+                      A class can be deleted only when it has no attendance, past sessions, timetable history, exceptions, or assignments. Future sessions and this class’s enrollment and teacher links will be removed.
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
