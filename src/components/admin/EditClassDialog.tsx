@@ -301,7 +301,7 @@ export const EditClassDialog = ({ classData, open, onOpenChange, onClassUpdated 
       toast({
         variant: "destructive",
         title: "Error",
-        description: (error as { message?: string })?.message || "Could not delete this class. Classes with attendance, past sessions, past exceptions, or assignments must be kept.",
+        description: (error as { message?: string })?.message || "Class deletion was blocked by attendance, assignments, protected linked records, or a financial-year safeguard.",
       });
     } finally {
       setDeleting(false);
@@ -314,7 +314,7 @@ export const EditClassDialog = ({ classData, open, onOpenChange, onClassUpdated 
         <DialogHeader>
           <DialogTitle>Edit Class</DialogTitle>
           <DialogDescription>
-            Update class details. Keep classes with attendance, past sessions, past exceptions, or assignments; a schedule start date alone is not past class history.
+            Generated sessions and schedule records can be removed with the class. Student or teacher attendance, assignments, or other protected links block deletion.
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleUpdate} className="space-y-4">
@@ -437,7 +437,7 @@ export const EditClassDialog = ({ classData, open, onOpenChange, onClassUpdated 
           <div className="space-y-2 rounded-md border border-dashed p-3">
             <p className="text-sm font-medium">Stop this class</p>
             <p className="text-xs text-muted-foreground">
-              Cancel all classes from a date onwards — nothing new is scheduled after that date. Past classes and attendance are kept. Delete is available when there are no past sessions, attendance, past exceptions, or assignments to preserve.
+              Cancel all classes from a date onwards — nothing new is scheduled after that date. Past classes and attendance are kept. Deleting the class removes generated sessions and schedules; attendance, assignments, or protected links prevent deletion.
             </p>
             <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
               <div className="flex-1 space-y-1">
@@ -486,7 +486,7 @@ export const EditClassDialog = ({ classData, open, onOpenChange, onClassUpdated 
                 <AlertDialogHeader>
                   <AlertDialogTitle>Delete Class</AlertDialogTitle>
                   <AlertDialogDescription>
-                      A class can be deleted when it has no attendance, past sessions, past exceptions, or assignments. Future sessions, schedules, exceptions, and this class’s enrollment and teacher links will be removed with it.
+                      Deleting this class removes its generated sessions, schedules, exceptions, enrollments, and teacher-class links. Student or teacher attendance, assignments/submissions, or other protected references block deletion. If any step fails—including a financial-year freeze check—nothing is deleted.
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>

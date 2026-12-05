@@ -20,6 +20,8 @@ const latestDeleteMigration = readdirSync(migrationDirectory)
 const deleteFunctionSql = latestDeleteMigration?.match(
   /CREATE OR REPLACE FUNCTION public\.delete_class_safely[\s\S]*?\n\$\$;/,
 )?.[0] ?? "";
+const cleanupStart = deleteFunctionSql.indexOf("DELETE FROM public.class_enrollments");
+const deletionGuardsSql = cleanupStart >= 0 ? deleteFunctionSql.slice(0, cleanupStart) : "";
 
 const classId = "00000000-0000-0000-0000-000000000001";
 
@@ -41,14 +43,44 @@ describe("deleteClassSafely", () => {
     await expect(deleteClassSafely(classId)).rejects.toBe(refusal);
   });
 
-  it("does not mistake a schedule period alone for past class history", () => {
-    expect(deleteFunctionSql).not.toMatch(/FROM\s+public\.class_schedules/i);
-    expect(deleteFunctionSql).toMatch(/FROM\s+public\.class_sessions[\s\S]*session_date\s*<\s*CURRENT_DATE/i);
+  it("allows generated past sessions when no protected attendance exists", () => {
+    expect(deletionGuardsSql).not.toMatch(/class_sessions|class_schedules|schedule_exceptions/i);
+    expect(deleteFunctionSql).toContain("DELETE FROM public.class_sessions");
   });
 
-  it("continues protecting attendance and assignments from deletion", () => {
-    expect(deleteFunctionSql).toMatch(/FROM\s+public\.attendance/i);
-    expect(deleteFunctionSql).toMatch(/FROM\s+public\.teacher_attendance/i);
-    expect(deleteFunctionSql).toMatch(/FROM\s+public\.assignments/i);
+  it("allows past exceptions and timetable history to be cleaned up", () => {
+    expect(deletionGuardsSql).not.toMatch(/schedule_exceptions|class_schedules/i);
+    expect(deleteFunctionSql).toContain("DELETE FROM public.schedule_exceptions");
+    expect(deleteFunctionSql).toContain("DELETE FROM public.class_schedules");
+  });
+
+  it("blocks deletion when student or teacher attendance exists", () => {
+    expect(deletionGuardsSql).toMatch(/FROM public\.attendance/);
+    expect(deletionGuardsSql).toMatch(/student attendance records exist/);
+    expect(deletionGuardsSql).toMatch(/FROM public\.teacher_attendance/);
+    expect(deletionGuardsSql).toMatch(/teacher attendance records exist/);
+  });
+
+  it("blocks assignments and leaves other protected foreign-key records intact", () => {
+    expect(deletionGuardsSql).toMatch(/FROM public\.assignments/);
+    expect(deletionGuardsSql).toMatch(/assignments are linked to it/);
+    expect(deleteFunctionSql).toMatch(/foreign_key_violation/);
+    expect(deleteFunctionSql).not.toMatch(/DELETE FROM public\.(attendance|teacher_attendance|assignments|assignment_submissions)/);
+  });
+
+  it("keeps cleanup in one failing RPC operation so errors roll back all changes", () => {
+    const cleanupStatements = [
+      "DELETE FROM public.class_enrollments",
+      "DELETE FROM public.teacher_classes",
+      "DELETE FROM public.schedule_exceptions",
+      "DELETE FROM public.class_schedules",
+      "DELETE FROM public.class_sessions",
+      "DELETE FROM public.classes",
+    ].map((statement) => deleteFunctionSql.indexOf(statement));
+
+    expect(cleanupStatements.every((index) => index >= 0)).toBe(true);
+    expect(cleanupStatements).toEqual([...cleanupStatements].sort((a, b) => a - b));
+    expect(deleteFunctionSql).toMatch(/RAISE EXCEPTION USING/);
+    expect(deleteFunctionSql).not.toMatch(/\bCOMMIT\b|\bROLLBACK\b/i);
   });
 });
